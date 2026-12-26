@@ -754,7 +754,7 @@
       <label for="targetLangSelect">One-Way Translate To</label>
       <select id="targetLangSelect">
         <option value="en">English (en) — Grandparents → Kid</option>
-        <option value="zh">Chinese (zh) — Incoming English → Chinese</option>
+        <option value="zh">Chinese (zh) — Kid → Grandparents (or English → Chinese)</option>
       </select>
       <div class="helper-text">One-sided: translates incoming audio on this computer only (does not send audio back into WeChat).</div>
       <label class="toggle-chip" style="margin-top: 4px; width: fit-content;">
@@ -784,20 +784,20 @@
         <option value="inline">Kid Mode + Inline Word Emojis</option>
         <option value="standard">Standard Adult Captions</option>
       </select>
-      <label class="toggle-chip" title="Route translated English voice to a separate speaker (like Bluetooth headphones)">
+      <label class="toggle-chip" title="Route translated voice to a separate speaker (like Bluetooth headphones)">
         <input id="speakVoiceToggle" type="checkbox" />
-        <span>Speak English Voice</span>
+        <span>Speak Translated Voice</span>
       </label>
       <div id="voiceOutWrap" style="display: none; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);">
-        <select id="voiceOutputSelect" aria-label="English voice output device" style="width: auto; max-width: 210px; font-size: 12px; padding: 4px 7px;">
+        <select id="voiceOutputSelect" aria-label="Translated voice output device" style="width: auto; max-width: 210px; font-size: 12px; padding: 4px 7px;">
           <option value="">System Default Speaker</option>
         </select>
         <button id="pickOutputBtn" type="button" style="font-size: 12px; padding: 4px 8px;" title="Select Bluetooth headphones or a separate speaker">🎧 Pick Bluetooth</button>
         <button id="testVoiceOutBtn" type="button" style="font-size: 12px; padding: 4px 8px;" title="Play a soft test chime on the selected output speaker">🔔 Test</button>
       </div>
-      <label class="toggle-chip">
+      <label class="toggle-chip" title="Show the original spoken transcript above the translated caption">
         <input id="showSourceToggle" type="checkbox" checked />
-        <span>Show Chinese</span>
+        <span>Show Original</span>
       </label>
       <button id="fontDownBtn" type="button" title="Smaller captions">A−</button>
       <button id="fontUpBtn" type="button" title="Larger captions">A+</button>
@@ -851,7 +851,7 @@
         <li id="modalStepShare">Select your <strong>Entire Screen</strong> or the <strong>WeChat window</strong>, and check <strong>"Also share system audio"</strong>.</li>
         <li id="modalStepMeter">Watch the green <strong>AUDIO</strong> meter move when Grandparents speak. <em>(If flat on first use, enable System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording for Google Chrome, then restart Chrome.)</em></li>
         <li>Optional: click <strong>Pop Out Subtitles</strong> to float an always-on-top caption bar underneath WeChat.</li>
-        <li id="modalStepBluetooth">Optional <strong>Bluetooth English Voice</strong>: connect your kid's Bluetooth headphones, switch Mac Sound Output back to <strong>MacBook Speakers</strong> (so WeChat stays on speakers), turn on <strong>Speak English Voice</strong>, click <strong>🎧 Pick Bluetooth</strong>, and hit <strong>🔔 Test</strong>.</li>
+        <li id="modalStepBluetooth">Optional <strong>Bluetooth Translated Voice</strong>: connect Bluetooth headphones, switch Mac Sound Output back to <strong>MacBook Speakers</strong> (so WeChat stays on speakers), turn on <strong>Speak Translated Voice</strong>, click <strong>🎧 Pick Bluetooth</strong>, and hit <strong>🔔 Test</strong>.</li>
         <li id="modalStepStop">When finished, click <strong>✕ Quit Service</strong> in the top-right corner (or press <strong>Ctrl+C</strong> in Terminal) to stop the local server.</li>
       </ol>
       <div class="privacy-box">
@@ -1864,7 +1864,7 @@
               el.speakVoiceToggle.checked = false;
               showBanner(
                 'warn',
-                `Output "${prevLabel || 'Bluetooth'}" disconnected — English voice was paused automatically so it doesn't echo over your Mac speakers.`
+                `Output "${prevLabel || 'Bluetooth'}" disconnected — translated voice was paused automatically so it doesn't echo over your Mac speakers.`
               );
             }
             el.voiceOutputSelect.value = '';
@@ -1931,7 +1931,7 @@
               }
               el.voiceOutputSelect.value = chosen.deviceId;
               if (state.playCtx) await applyOutputSinkToContext(state.playCtx, state.outputSinkId);
-              showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to confirm!`);
+              showBanner('info', `Translated voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to confirm!`);
               updateFooter();
               return;
             }
@@ -1952,10 +1952,10 @@
           const outputs = await populateOutputDevices({ autoPickBluetooth: true });
           if (state.outputSinkId) {
             if (state.playCtx) await applyOutputSinkToContext(state.playCtx, state.outputSinkId);
-            showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to verify it plays only in the headphones!`);
+            showBanner('info', `Translated voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to verify it plays only in the headphones!`);
           } else if (outputs.length > 0) {
             el.voiceOutputSelect.focus();
-            showBanner('info', 'Speakers unlocked! Pick your Bluetooth headphones from the dropdown next to "Speak English Voice".');
+            showBanner('info', 'Speakers unlocked! Pick your Bluetooth headphones from the dropdown next to "Speak Translated Voice".');
           } else {
             showBanner('warn', 'No extra speakers/Bluetooth headphones found. Connect Bluetooth first, then try again.');
           }
@@ -2562,7 +2562,7 @@
             modalStepMeter.innerHTML = 'Watch the green <strong>AUDIO</strong> meter move when Grandparents speak.';
           }
           if (modalStepBluetooth) {
-            modalStepBluetooth.innerHTML = 'Optional <strong>Bluetooth English Voice</strong>: connect headphones, keep Windows default output on your speakers, enable <strong>Speak English Voice</strong>, click <strong>🎧 Pick Bluetooth</strong>, and hit <strong>🔔 Test</strong>.';
+            modalStepBluetooth.innerHTML = 'Optional <strong>Bluetooth Translated Voice</strong>: connect headphones, keep Windows default output on your speakers, enable <strong>Speak Translated Voice</strong>, click <strong>🎧 Pick Bluetooth</strong>, and hit <strong>🔔 Test</strong>.';
           }
         }
 
@@ -2624,10 +2624,10 @@
             if (!state.outputSinkId) {
               showBanner(
                 'warn',
-                'Tip: Click "🎧 Pick Bluetooth" to send English voice only to your kid\'s Bluetooth headphones (and keep macOS Sound Output on MacBook Speakers so WeChat stays on speakers with zero echo!).'
+                'Tip: Click "🎧 Pick Bluetooth" to send translated voice only to Bluetooth headphones (and keep macOS Sound Output on MacBook Speakers so WeChat stays on speakers with zero echo!).'
               );
             } else {
-              showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to double-check.`);
+              showBanner('info', `Translated voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to double-check.`);
             }
           } else {
             hideBanner();
@@ -2647,9 +2647,9 @@
           }
           updateFooter();
           if (id) {
-            showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to verify.`);
+            showBanner('info', `Translated voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to verify.`);
           } else {
-            showBanner('warn', 'Using System Default Speaker. Wear headphones so English voice does not echo into WeChat!');
+            showBanner('warn', 'Using System Default Speaker. Wear headphones so translated voice does not echo into WeChat!');
           }
         });
 
