@@ -24,4 +24,4 @@ This folder contains **only** the public static files (`index.html` and `README.
 2. Paste your free **Gemini API key** right into the welcome popup (or **Settings**).
 3. Click **Start Translating**, pick your **Entire Screen** or **WeChat window**, and check **"Also share system audio"**.
 4. *(First time on macOS only: enable **System Settings → Privacy & Security → Screen & System Audio Recording** for Google Chrome if the green **AUDIO** meter stays flat.)*
-5. Optional: click **Pop Out Subtitles** for an always-on-top floating caption bar, or enable **Speak English Voice → 🎧 Pick Bluetooth** to send English audio strictly to your kid's Bluetooth headphones while keeping WeChat on your computer speakers.
+5. Optional: click **Pop Out Subtitles** for an always-on-top floating caption bar, enable **Show Original** to display the original spoken transcript above the translation, or enable **Speak Translated Voice → 🎧 Pick Bluetooth** to send translated audio strictly to Bluetooth headphones while keeping WeChat on your computer speakers.
