@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RealVoice — Live WeChat Caption Translator</title>
+  <meta name="description" content="One-way live WeChat Chinese-to-English captions with kid-friendly emojis and split Bluetooth voice routing. Desktop Google Chrome only. 100% private Bring-Your-Own-Key." />
+  <meta property="og:title" content="RealVoice — One-Way Live WeChat Captions (Chrome Only)" />
+  <meta property="og:description" content="One-sided live translation (Grandparents → Kid) with simple English captions + picture emojis. Desktop Google Chrome only. Bring your own free Gemini API key." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='14' y='15' width='36' height='27' rx='9' fill='%23fff'/%3E%3Cpath d='M22 40 L18 50 L30 40 Z' fill='%23fff'/%3E%3Cpath d='M28 22 L28 35 L40 28.5 Z' fill='%232563eb'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #222d38;
+      --border: #2e3c4a;
+      --text: #f3f7fa;
+      --muted: #98a9ba;
+      --accent: #4f9cf9;
+      --accent-hover: #3b88e5;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --caption-size: 36px;
+      --source-size: 16px;
+      --emoji-strip-size: 44px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f9cf9, #34d399);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .status-pill.connecting .status-dot,
+    .status-pill.reconnecting .status-dot {
+      background: var(--warn);
+      animation: pulse 1s infinite;
+    }
+
+    .status-pill.live .status-dot {
+      background: var(--good);
+      box-shadow: 0 0 8px var(--good);
+      animation: pulse 1.6s infinite;
+    }
+
+    .status-pill.error .status-dot {
+      background: var(--danger);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Buttons */
+    button {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: #2b3947;
+      border-color: #415568;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #07121f;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.danger {
+      background: rgba(248, 113, 113, 0.16);
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: rgba(248, 113, 113, 0.28);
+    }
+
+    button.active {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+
+    /* Collapsible Settings Drawer */
+    .settings-drawer {
+      background: #131a21;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px 16px;
+      flex-shrink: 0;
+    }
+
+    .settings-drawer.collapsed {
+      display: none;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.wide {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field label a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .field label a:hover {
+      text-decoration: underline;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .helper-text {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Controls Bar (Always Visible) */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .meter-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .meter-track {
+      width: 96px;
+      height: 10px;
+      border-radius: 999px;
+      background: #23303d;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34d399, #4f9cf9, #fbbf24);
+      transition: width 0.08s linear;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-chip input {
+      margin: 0;
+      accent-color: var(--good);
+      cursor: pointer;
+    }
+
+    /* Alert Banner */
+    .banner {
+      display: none;
+      margin: 10px 18px 0;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.45;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .banner.show {
+      display: flex;
+    }
+
+    .banner.warn {
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+
+    .banner.error {
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+    }
+
+    .banner.info {
+      background: rgba(79, 156, 249, 0.14);
+      border: 1px solid rgba(79, 156, 249, 0.45);
+      color: #bfdbfe;
+    }
+
+    .banner button.dismiss {
+      padding: 2px 8px;
+      font-size: 12px;
+      background: transparent;
+      border-color: currentColor;
+      color: inherit;
+    }
+
+    /* Caption Stage */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .empty-state {
+      margin: auto;
+      max-width: 620px;
+      text-align: center;
+      padding: 28px;
+      border-radius: 16px;
+      background: rgba(24, 32, 40, 0.6);
+      border: 1px dashed var(--border);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+    }
+
+    .empty-state p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+
+    .empty-steps {
+      text-align: left;
+      display: inline-block;
+      margin: 0;
+      padding-left: 20px;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+
+    .caption-card {
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid #3b4f63;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .caption-card.live {
+      background: #1b2733;
+      border-color: rgba(79, 156, 249, 0.45);
+      border-left-color: var(--good);
+    }
+
+    .caption-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .caption-source {
+      font-size: var(--source-size);
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    body.hide-source .caption-source {
+      display: none;
+    }
+
+    .caption-emojis {
+      font-size: var(--emoji-strip-size);
+      line-height: 1.25;
+      letter-spacing: 6px;
+      margin-bottom: 8px;
+      min-height: 0;
+      user-select: none;
+    }
+
+    .caption-emojis:empty {
+      display: none;
+    }
+
+    .caption-text {
+      font-size: var(--caption-size);
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.32;
+      word-break: break-word;
+    }
+
+    .caption-text.placeholder {
+      color: var(--muted);
+      font-weight: 500;
+      font-style: italic;
+      font-size: calc(var(--caption-size) * 0.65);
+    }
+
+    /* Hidden video element so macOS Chrome keeps ScreenCaptureKit audio alive */
+    #hiddenCaptureVideo {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      bottom: 0;
+      right: 0;
+    }
+
+    /* Debug Footer */
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 18px;
+      background: #0b0f13;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Quick-Start Instructions Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 14, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    .modal-card .modal-sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .modal-steps {
+      margin: 0 0 18px;
+      padding-left: 20px;
+      color: #e2e8f0;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .modal-steps strong {
+      color: #ffffff;
+    }
+
+    .modal-steps a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .modal-steps a:hover {
+      text-decoration: underline;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .modal-checkbox input {
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .privacy-box {
+      margin: 12px 0 14px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #d1fae5;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .modal-key-box {
+      margin: 12px 0 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .modal-key-box label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .modal-key-box a {
+      color: var(--accent);
+      text-decoration: none;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+    }
+
+    .requirements-box {
+      margin: 10px 0 14px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .requirements-box strong {
+      color: #fde68a;
+    }
+
+    .limit-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    .limit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">💬</div>
+      <div>
+        <h1>RealVoice</h1>
+        <div class="subtitle">One-Way Live WeChat Captions (Grandparents → Kid) · Desktop Google Chrome Only</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div id="statusPill" class="status-pill" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="statusText">Disconnected</span>
+      </div>
+      <button id="copyLinkBtn" type="button" style="display: none;" title="Copy link to share with another family">🔗 Copy Link</button>
+      <button id="helpBtn" type="button" title="Show quick-start instructions">? Help</button>
+      <button id="toggleSettingsBtn" type="button">Settings</button>
+      <button id="quitServiceBtn" class="danger" type="button" title="Stop audio, close captions, and shut down the local RealVoice server">✕ Quit Service</button>
+    </div>
+  </header>
+
+  <section id="settingsDrawer" class="settings-drawer" aria-label="Configuration">
+    <div class="field">
+      <label for="apiKeyInput">
+        <span>Gemini API Key (Free Tier OK)</span>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get free key ↗</a>
+      </label>
+      <div class="input-row">
+        <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+        <button id="toggleKeyBtn" type="button" title="Show/hide API key">Show</button>
+        <button id="forgetKeyBtn" type="button" title="Remove saved API key from this browser">Forget</button>
+      </div>
+      <div class="helper-text">Saved locally in this browser only. Sent directly to Google's Gemini Live WebSocket.</div>
+    </div>
+
+    <div class="field">
+      <label for="audioSourceSelect">Audio Source</label>
+      <select id="audioSourceSelect">
+        <option value="system">WeChat / System Audio (Chrome Screen/Audio Share)</option>
+        <option value="mic">Microphone / Virtual Cable (BlackHole / Room Mic)</option>
+      </select>
+      <div id="micPickerWrap" class="input-row" style="display: none; margin-top: 4px;">
+        <select id="micDeviceSelect" aria-label="Microphone device"></select>
+        <button id="refreshDevicesBtn" type="button" title="Refresh audio devices">Refresh</button>
+      </div>
+      <div id="sourceHint" class="helper-text">On macOS Chrome 141+: pick Window or Entire Screen and check <strong>"Share system audio"</strong>.</div>
+    </div>
+
+    <div class="field">
+      <label for="modelSelect">
+        <span>Gemini Live Model</span>
+        <button id="fetchModelsBtn" type="button" style="padding: 2px 7px; font-size: 11px;">Fetch available models</button>
+      </label>
+      <div class="input-row">
+        <select id="modelSelect">
+          <option value="models/gemini-4-live-translate">models/gemini-4-live-translate (Live Translate)</option>
+          <option value="models/gemini-live-1">models/gemini-live-1</option>
+          <option value="models/gemini-2.5-flash-native-audio-preview-12-2025">models/gemini-2.5-flash-native-audio-preview-12-2025</option>
+          <option value="custom">Custom model name…</option>
+        </select>
+      </div>
+      <input id="customModelInput" type="text" placeholder="models/your-model-id" style="display: none; margin-top: 4px;" spellcheck="false" />
+      <div id="modelHint" class="helper-text">Live Translate uses native <code>translationConfig</code> for simultaneous streaming captions.</div>
+    </div>
+
+    <div class="field">
+      <label for="targetLangSelect">One-Way Translate To</label>
+      <select id="targetLangSelect">
+        <option value="en">English (en) — Grandparents → Kid</option>
+        <option value="zh">Chinese (zh) — Incoming English → Chinese</option>
+      </select>
+      <div class="helper-text">One-sided: translates incoming audio on this computer only (does not send audio back into WeChat).</div>
+      <label class="toggle-chip" style="margin-top: 4px; width: fit-content;">
+        <input id="silenceGateToggle" type="checkbox" checked />
+        <span>Pause sending during long silence (saves quota)</span>
+      </label>
+    </div>
+
+    <div class="field wide">
+      <label for="contextInput">Context Hint (Optional)</label>
+      <input id="contextInput" type="text" value="Loving Chinese grandparents talking on WeChat to their English-speaking grandchild. Keep English simple, warm, natural, and easy for a kid to read." />
+    </div>
+  </section>
+
+  <section class="controls-bar" aria-label="Session Controls">
+    <div class="controls-group">
+      <button id="startStopBtn" class="primary" type="button">Start Translating</button>
+      <div class="meter-wrap" title="Incoming audio level">
+        <span class="meter-label">AUDIO</span>
+        <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <select id="kidModeSelect" aria-label="Caption reading mode" title="Choose how simple captions and emojis are displayed" style="width: auto; font-size: 12.5px; padding: 6px 8px;">
+        <option value="kid7">Kid Mode (Age 7 + Emojis)</option>
+        <option value="inline">Kid Mode + Inline Word Emojis</option>
+        <option value="standard">Standard Adult Captions</option>
+      </select>
+      <label class="toggle-chip" title="Route translated English voice to a separate speaker (like Bluetooth headphones)">
+        <input id="speakVoiceToggle" type="checkbox" />
+        <span>Speak English Voice</span>
+      </label>
+      <div id="voiceOutWrap" style="display: none; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);">
+        <select id="voiceOutputSelect" aria-label="English voice output device" style="width: auto; max-width: 210px; font-size: 12px; padding: 4px 7px;">
+          <option value="">System Default Speaker</option>
+        </select>
+        <button id="pickOutputBtn" type="button" style="font-size: 12px; padding: 4px 8px;" title="Select Bluetooth headphones or a separate speaker">🎧 Pick Bluetooth</button>
+        <button id="testVoiceOutBtn" type="button" style="font-size: 12px; padding: 4px 8px;" title="Play a soft test chime on the selected output speaker">🔔 Test</button>
+      </div>
+      <label class="toggle-chip">
+        <input id="showSourceToggle" type="checkbox" checked />
+        <span>Show Chinese</span>
+      </label>
+      <button id="fontDownBtn" type="button" title="Smaller captions">A−</button>
+      <button id="fontUpBtn" type="button" title="Larger captions">A+</button>
+      <button id="pipBtn" type="button" title="Pop out always-on-top floating subtitle window">Pop Out Subtitles</button>
+      <button id="clearBtn" type="button">Clear</button>
+    </div>
+  </section>
+
+  <div id="alertBanner" class="banner" role="alert">
+    <span id="alertText"></span>
+    <button id="dismissAlertBtn" class="dismiss" type="button">Dismiss</button>
+  </div>
+
+  <main id="captionStage" aria-live="polite">
+    <div id="emptyState" class="empty-state">
+      <h2>Ready for Grandparents' WeChat Call</h2>
+      <div class="limit-pills">
+        <span class="limit-pill">🌐 Desktop Google Chrome Only</span>
+        <span class="limit-pill">➡️ One-Sided Translation (Grandparents → Kid)</span>
+      </div>
+      <p>Translates incoming WeChat audio on <em>this</em> computer into live English captions (+ optional Bluetooth voice). It does <strong>not</strong> translate your kid's voice back into WeChat.</p>
+      <ol class="empty-steps">
+        <li>Paste your free <strong>Gemini API Key</strong> in Settings above.</li>
+        <li>Click <strong>Start Translating</strong> and choose your screen/WeChat window with <strong>"Share system audio"</strong> checked.</li>
+        <li>Watch the green <strong>AUDIO</strong> meter move when Grandparents speak.</li>
+        <li>Optional: click <strong>Pop Out Subtitles</strong> to float captions right underneath WeChat!</li>
+      </ol>
+    </div>
+  </main>
+
+  <video id="hiddenCaptureVideo" muted playsinline autoplay></video>
+
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card">
+      <h2 id="helpModalTitle">Quick-Start Instructions</h2>
+      <p class="modal-sub">Follow these steps to caption Grandparents' WeChat voice in live English:</p>
+      <div class="requirements-box">
+        <div><strong>🌐 Desktop Google Chrome Only:</strong> Requires Google Chrome on desktop (<strong>Chrome 141+</strong> on macOS 14.2+, or Chrome on Windows). Safari, Firefox, and phones/tablets are not supported.</div>
+        <div style="margin-top: 5px;"><strong>➡️ One-Sided Translation:</strong> Translates incoming WeChat voice into local captions (+ optional Bluetooth voice) on this computer. It does <strong>not</strong> translate or send your kid's voice back into WeChat.</div>
+      </div>
+      <div id="modalKeyBox" class="modal-key-box">
+        <label for="modalApiKeyInput">
+          <span>Step 1 · Your Free Gemini API Key</span>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get Free Key (30 sec) ↗</a>
+        </label>
+        <input id="modalApiKeyInput" type="password" placeholder="Paste AIza... key here (saved only in your browser)" autocomplete="off" spellcheck="false" />
+      </div>
+      <ol class="modal-steps">
+        <li id="modalStepKey"><strong>Gemini API Key (first time only):</strong> Paste your free key above (from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>) or anytime in <strong>Settings</strong>.</li>
+        <li>Click <strong>Start Translating</strong> in the controls bar.</li>
+        <li id="modalStepShare">Select your <strong>Entire Screen</strong> or the <strong>WeChat window</strong>, and check <strong>"Also share system audio"</strong>.</li>
+        <li id="modalStepMeter">Watch the green <strong>AUDIO</strong> meter move when Grandparents speak. <em>(If flat on first use, enable System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording for Google Chrome, then restart Chrome.)</em></li>
+        <li>Optional: click <strong>Pop Out Subtitles</strong> to float an always-on-top caption bar underneath WeChat.</li>
+        <li id="modalStepBluetooth">Optional <strong>Bluetooth English Voice</strong>: connect your kid's Bluetooth headphones, switch Mac Sound Output back to <strong>MacBook Speakers</strong> (so WeChat stays on speakers), turn on <strong>Speak English Voice</strong>, click <strong>🎧 Pick Bluetooth</strong>, and hit <strong>🔔 Test</strong>.</li>
+        <li id="modalStepStop">When finished, click <strong>✕ Quit Service</strong> in the top-right corner (or press <strong>Ctrl+C</strong> in Terminal) to stop the local server.</li>
+      </ol>
+      <div class="privacy-box">
+        🔒 <strong>100% Private (Bring Your Own Key):</strong> Your API key is stored only in this browser (<code>localStorage</code>). Audio streams directly between your Chrome browser and Google — nothing passes through the host website.
+      </div>
+      <div class="modal-footer">
+        <label class="modal-checkbox">
+          <input id="hideHelpNextTime" type="checkbox" />
+          <span>Don't auto-show next time</span>
+        </label>
+        <button id="closeHelpBtn" class="primary" type="button">Got it — Start</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span id="footerStats" class="mono">Idle · 16 kHz PCM stream · Captions Only</span>
+    <span id="gateStatus" class="mono"></span>
+  </footer>
+
+  <script>
+    (() => {
+      // ---------- Constants & State ----------
+      const STORAGE_KEYS = {
+        apiKey: 'realvoice_gemini_api_key',
+        model: 'realvoice_model',
+        customModel: 'realvoice_custom_model',
+        context: 'realvoice_context',
+        fontSize: 'realvoice_font_size',
+        hideHelpModal: 'realvoice_hide_help_modal',
+        kidMode: 'realvoice_kid_mode',
+        showSource: 'realvoice_show_source',
+        outputSinkId: 'realvoice_output_sink_id',
+        outputSinkLabel: 'realvoice_output_sink_label',
+      };
+
+      const WS_ENDPOINT =
+        'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+
+      const SILENCE_RMS_THRESHOLD = 0.0015;
+      const SILENCE_PAUSE_MS = 2500;
+      const KEEPALIVE_INTERVAL_MS = 45000;
+      const PRE_ROLL_CHUNKS = 2;
+      const BUBBLE_IDLE_SPLIT_MS = 2200;
+      const BUBBLE_MAX_CHARS = 140;
+      const KID_BUBBLE_MAX_CHARS = 48;
+
+      const state = {
+        isRunning: false,
+        setupComplete: false,
+        reconnectAttempts: 0,
+        reconnectTimer: null,
+        ws: null,
+        mediaStream: null,
+        captureCtx: null,
+        workletNode: null,
+        workletUrl: null,
+        playCtx: null,
+        nextPlayTime: 0,
+        outputSinkId: '',
+        outputSinkLabel: '',
+        knownOutputDevices: [], // { deviceId, label }
+        fontSize: 36,
+        kidMode: 'kid7', // 'kid7' | 'inline' | 'standard'
+        emojiSource: 'built-in', // 'built-in' | 'emojilib'
+        captions: [], // { id, sourceText, targetText, time, finalized }
+        activeCaption: null,
+        captionCounter: 0,
+        bubbleSplitTimer: null,
+        lastSoundMs: 0,
+        lastSendMs: 0,
+        silencePaused: false,
+        preRoll: [],
+        chunksSent: 0,
+        pipWindow: null,
+        pipStage: null,
+        audioLevelRaf: 0,
+        latestRms: 0,
+        hadSetupCompleteThisRun: false,
+        fatalCloseReason: null,
+      };
+
+      // ---------- Dual-Layer Emoji Engine (Offline Kid Dict + emojilib CDN) ----------
+      const EmojiEngine = (() => {
+        // Hand-curated priority map for family-to-7-year-old conversations (100% offline, zero weird picks)
+        const PRIORITY_PHRASES = [
+          ['ice cream', '🍦'],
+          ['good job', '🌟'],
+          ['great job', '🌟'],
+          ['new year', '🧧'],
+          ['red envelope', '🧧'],
+          ['good night', '🛌'],
+          ['good morning', '🌅'],
+          ['brush teeth', '🪥'],
+          ['brush your teeth', '🪥'],
+          ['happy birthday', '🎂'],
+          ['wash hands', '🧼'],
+          ['wash your hands', '🧼'],
+          ['fried rice', '🍚'],
+          ['hot pot', '🍲'],
+          ['green tea', '🍵'],
+          ['miss you', '🥰'],
+          ['love you', '❤️'],
+        ];
+
+        const PRIORITY_WORDS = {
+          // Family & people
+          grandma: '👵', grandmother: '👵', nainai: '👵', popo: '👵', waipo: '👵', granny: '👵',
+          grandpa: '👴', grandfather: '👴', yeye: '👴', waigong: '👴',
+          grandparent: '👵👴', grandparents: '👵👴',
+          mom: '👩', mommy: '👩', mama: '👩', mother: '👩',
+          dad: '👨', daddy: '👨', papa: '👨', father: '👨',
+          baby: '👶', sister: '👧', brother: '👦', cousin: '🧒',
+          friend: '🧑‍🤝‍🧑', friends: '🧑‍🤝‍🧑', teacher: '👩‍🏫', doctor: '🩺',
+
+          // Affection & feelings
+          love: '❤️', loves: '❤️', loved: '❤️', heart: '❤️',
+          miss: '🥰', missed: '🥰', missing: '🥰',
+          hug: '🤗', hugs: '🤗', kiss: '😘', kisses: '😘',
+          happy: '😊', glad: '😊', yay: '🎉', excited: '🤩', fun: '😄',
+          proud: '🌟', awesome: '🌟', smart: '🌟', brave: '🌟', wonderful: '🌟',
+          laugh: '😄', laughing: '😄', funny: '😂', smile: '😊',
+          tired: '😴', sleepy: '😴', yawn: '🥱',
+          sad: '😢', cry: '😢', crying: '😢', hurt: '🩹',
+          sick: '🤒', cough: '🤒', fever: '🤒', medicine: '💊',
+          scared: '😨', angry: '😠', mad: '😠', careful: '⚠️',
+
+          // Chinese family food & meals
+          eat: '🍽️', ate: '🍽️', eating: '🍽️', meal: '🍽️', dinner: '🍽️', lunch: '🍽️',
+          breakfast: '🥞', snack: '🥨', hungry: '😋', yummy: '😋', delicious: '😋', full: '😋',
+          rice: '🍚', porridge: '🥣', congee: '🥣',
+          noodle: '🍜', noodles: '🍜', soup: '🍜', ramen: '🍜',
+          dumpling: '🥟', dumplings: '🥟', bao: '🥟', bun: '🥟', buns: '🥟',
+          apple: '🍎', apples: '🍎', banana: '🍌', strawberry: '🍓', strawberries: '🍓',
+          orange: '🍊', watermelon: '🍉', grape: '🍇', grapes: '🍇', pear: '🍐', peach: '🍑',
+          fruit: '🍎', fruits: '🍎',
+          vegetable: '🥦', vegetables: '🥦', veggies: '🥦', broccoli: '🥦', carrot: '🥕', corn: '🌽',
+          meat: '🍗', chicken: '🍗', pork: '🥩', beef: '🥩',
+          fish: '🐟', shrimp: '🦐', crab: '🦀',
+          egg: '🥚', eggs: '🥚', tofu: '🧈', bread: '🍞', pizza: '🍕',
+          milk: '🥛', water: '💧', drink: '💧', juice: '🧃', tea: '🍵',
+          cake: '🎂', birthday: '🎂', candy: '🍬', sweet: '🍬', chocolate: '🍫',
+          cookie: '🍪', cookies: '🍪',
+
+          // School, play & daily routine (Age 7)
+          school: '🏫', class: '🏫', classroom: '🏫',
+          homework: '📚', study: '📚', read: '📚', reading: '📚', book: '📚', books: '📚', math: '🔢',
+          write: '✏️', writing: '✏️', draw: '🎨', drawing: '🎨', paint: '🎨', art: '🎨',
+          piano: '🎹', music: '🎵', sing: '🎤', singing: '🎤', song: '🎵',
+          dance: '💃', dancing: '💃',
+          soccer: '⚽', football: '⚽', basketball: '🏀', tennis: '🎾', baseball: '⚾',
+          swim: '🏊', swimming: '🏊', pool: '🏊',
+          bike: '🚲', bicycle: '🚲', run: '🏃', running: '🏃', jump: '🦘',
+          park: '🛝', playground: '🛝', outside: '🌳', play: '🛝', playing: '🛝',
+          game: '🎮', games: '🎮', toy: '🧸', toys: '🧸', lego: '🧱', doll: '🪆',
+          tv: '📺', watch: '📺', movie: '🎬', cartoon: '📺', video: '📹',
+          sleep: '🛌', sleeping: '🛌', bed: '🛌', bedtime: '🛌', goodnight: '🛌', nap: '😴',
+          wake: '🌅', morning: '🌅', night: '🌙', moon: '🌙', star: '⭐', stars: '⭐',
+          tooth: '🪥', teeth: '🪥', brush: '🪥',
+          bath: '🛁', shower: '🛁', wash: '🧼', clean: '✨',
+
+          // Weather, clothes, holidays & home
+          cold: '❄️', freezing: '❄️', winter: '❄️', snow: '❄️', snowman: '⛄',
+          warm: '☀️', hot: '☀️', sun: '☀️', sunny: '☀️', summer: '☀️',
+          rain: '🌧️', raining: '🌧️', rainy: '🌧️', umbrella: '☂️',
+          wind: '💨', windy: '💨', cloud: '☁️', cloudy: '☁️',
+          coat: '🧥', jacket: '🧥', sweater: '🧥', scarf: '🧣', gloves: '🧤',
+          hat: '🧢', shoes: '👟', shirt: '👕', dress: '👗', socks: '🧦',
+          christmas: '🎄', santa: '🎅', gift: '🎁', present: '🎁', presents: '🎁',
+          party: '🎉', balloon: '🎈', firework: '🎆', fireworks: '🎆',
+          visit: '✈️', travel: '✈️', plane: '✈️', airplane: '✈️', fly: '✈️', car: '🚗', train: '🚆',
+          home: '🏠', house: '🏠', room: '🛏️', kitchen: '🍳',
+          dog: '🐶', puppy: '🐶', cat: '🐱', kitten: '🐱', bird: '🐦', panda: '🐼', rabbit: '🐰', bunny: '🐰',
+          flower: '🌸', flowers: '🌸', tree: '🌳', beach: '🏖️',
+          hello: '👋', hi: '👋', hey: '👋', bye: '👋', goodbye: '👋',
+          phone: '📱', photo: '📷', picture: '📷',
+          money: '💰', store: '🏪', shop: '🛍️', buy: '🛍️',
+          yes: '👍', great: '👍', nice: '😊', pretty: '✨', cute: '🥹',
+          clock: '⏰', wait: '⏳', soon: '⏰',
+        };
+
+        // Never match grammar words, pronouns, or generic verbs
+        const STOPWORDS = new Set([
+          'a', 'an', 'the', 'is', 'am', 'are', 'was', 'were', 'be', 'been', 'being',
+          'to', 'in', 'on', 'at', 'of', 'for', 'with', 'by', 'from', 'as', 'into',
+          'do', 'did', 'does', 'done', 'have', 'has', 'had', 'got', 'get', 'gets',
+          'you', 'your', 'yours', 'me', 'my', 'mine', 'we', 'us', 'our', 'ours',
+          'they', 'them', 'their', 'he', 'him', 'his', 'she', 'her', 'hers', 'it', 'its',
+          'that', 'this', 'these', 'those', 'what', 'how', 'when', 'where', 'why', 'who',
+          'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'must',
+          'not', 'no', 'yes', 'so', 'very', 'just', 'now', 'too', 'also', 'and', 'but', 'or',
+          'one', 'two', 'three', 'up', 'down', 'out', 'off', 'over', 'under', 'all', 'some',
+          'any', 'many', 'much', 'more', 'most', 'only', 'own', 'same', 'than', 'then',
+          'there', 'here', 'go', 'goes', 'went', 'going', 'come', 'came', 'make', 'made',
+          'know', 'knew', 'think', 'thought', 'see', 'saw', 'look', 'say', 'said', 'says',
+          'tell', 'told', 'ask', 'asked', 'want', 'wanted', 'like', 'liked', 'let', 'put',
+          'take', 'took', 'give', 'gave', 'keep', 'kept', 'back', 'right', 'well', 'still',
+          'already', 'yet', 'today', 'yesterday', 'tomorrow', 'time', 'day', 'week', 'year',
+          'thing', 'things', 'way', 'kind', 'lot', 'lots', 'bit', 'really', 'about', 'after',
+          'before', 'again', 'always', 'never', 'often', 'ever', 'please', 'thank', 'thanks',
+          'okay', 'end', 'top', 'new', 'old', 'big', 'little', 'small', 'good', 'bad', 'long',
+          'short', 'high', 'low', 'fast', 'slow', 'near', 'far', 'open', 'close',
+        ]);
+
+        const BLOCKED_EMOJIS = new Set([
+          '🔜', '🔚', '🔙', '🔛', '🔝', '🆕', '🆓', '🆒', '🆗', '🆙', '🆖', '🆚',
+          '🅰️', '🅱️', '🅾️', '🆎', 'ℹ️', '🅿️', 'Ⓜ️', '🆔', '®️', '©️', '™️',
+        ]);
+
+        const dynamicMap = new Map(); // inverted emojilib keyword -> emoji
+
+        function isCleanPictureEmoji(char) {
+          if (!char || BLOCKED_EMOJIS.has(char)) return false;
+          // Exclude regional indicator flags (🇺🇸, 🇮🇳, etc.) and keycap digits (1️⃣)
+          if (/[\u{1F1E6}-\u{1F1FF}\u20E3]/u.test(char)) return false;
+          // Exclude pure geometric/arrow/symbol ranges that confuse kids
+          if (/^[\u2190-\u21FF\u25A0-\u25FF\u2B00-\u2BFF]/u.test(char)) return false;
+          return true;
+        }
+
+        function buildDynamicMap(libObj) {
+          if (!libObj || typeof libObj !== 'object') return 0;
+          let added = 0;
+          for (const [emojiChar, keywords] of Object.entries(libObj)) {
+            if (!Array.isArray(keywords) || !isCleanPictureEmoji(emojiChar)) continue;
+            for (const rawKw of keywords) {
+              if (typeof rawKw !== 'string') continue;
+              const kw = rawKw.trim().toLowerCase();
+              if (kw.length < 3 || kw.includes('_') || kw.includes(' ')) continue;
+              if (STOPWORDS.has(kw) || Object.prototype.hasOwnProperty.call(PRIORITY_WORDS, kw)) continue;
+              if (!dynamicMap.has(kw)) {
+                dynamicMap.set(kw, emojiChar);
+                added += 1;
+              }
+            }
+          }
+          return added;
+        }
+
+        async function loadExternalLibrary(onLoaded) {
+          const urls = [
+            'https://cdn.jsdelivr.net/npm/emojilib@4/+esm',
+            'https://esm.sh/emojilib@4',
+          ];
+          for (const url of urls) {
+            try {
+              const mod = await import(url);
+              const data = mod.default || mod.lib || mod;
+              const count = buildDynamicMap(data);
+              if (count > 0) {
+                if (typeof onLoaded === 'function') onLoaded(count);
+                return true;
+              }
+            } catch {
+              // Offline or CDN blocked — fall back gracefully to built-in kid dictionary
+            }
+          }
+          return false;
+        }
+
+        function stemCandidates(word) {
+          const out = [word];
+          if (word.endsWith('ies') && word.length > 4) {
+            out.push(word.slice(0, -3) + 'y');
+          }
+          if (word.endsWith('es') && word.length > 4) {
+            out.push(word.slice(0, -2));
+          }
+          if (word.endsWith('s') && word.length > 3) {
+            out.push(word.slice(0, -1));
+          }
+          if (word.endsWith('ing') && word.length > 5) {
+            out.push(word.slice(0, -3));
+            out.push(word.slice(0, -3) + 'e');
+          }
+          if (word.endsWith('ed') && word.length > 4) {
+            out.push(word.slice(0, -2));
+            out.push(word.slice(0, -1));
+          }
+          return out;
+        }
+
+        function lookupWord(rawWord) {
+          const w = rawWord.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+          if (!w || w.length < 2) return null;
+          if (STOPWORDS.has(w)) return null;
+
+          // Priority exact match (even 2-letter words like 'hi' or 'tv')
+          if (Object.prototype.hasOwnProperty.call(PRIORITY_WORDS, w)) {
+            return PRIORITY_WORDS[w];
+          }
+          if (w.length < 3) return null;
+
+          const candidates = stemCandidates(w);
+          for (const c of candidates) {
+            if (STOPWORDS.has(c)) continue;
+            if (Object.prototype.hasOwnProperty.call(PRIORITY_WORDS, c)) {
+              return PRIORITY_WORDS[c];
+            }
+          }
+          for (const c of candidates) {
+            if (STOPWORDS.has(c)) continue;
+            const found = dynamicMap.get(c);
+            if (found) return found;
+          }
+          return null;
+        }
+
+        function extractStrip(text, maxCount = 5) {
+          if (!text) return [];
+          const lower = text.toLowerCase();
+          const result = [];
+          const seen = new Set();
+
+          const push = (e) => {
+            if (e && !seen.has(e) && result.length < maxCount) {
+              seen.add(e);
+              result.push(e);
+            }
+          };
+
+          // Multi-word phrases first (e.g. "ice cream", "new year")
+          for (const [phrase, emoji] of PRIORITY_PHRASES) {
+            if (lower.includes(phrase)) push(emoji);
+          }
+
+          const tokens = text.split(/\s+/);
+          for (const tok of tokens) {
+            if (result.length >= maxCount) break;
+            const e = lookupWord(tok);
+            if (e) push(e);
+          }
+          return result;
+        }
+
+        function decorateInline(text, maxInline = 6) {
+          if (!text) return '';
+          const parts = text.split(/(\s+)/);
+          const seen = new Set();
+          let inserted = 0;
+
+          for (let i = 0; i < parts.length; i++) {
+            if (inserted >= maxInline) break;
+            const token = parts[i];
+            if (!token || /^\s+$/.test(token)) continue;
+            const e = lookupWord(token);
+            if (e && !seen.has(e)) {
+              seen.add(e);
+              // Insert picture emoji right after punctuation or word cleanly
+              const m = token.match(/^([A-Za-z'’\-]+)([^A-Za-z'’\-]*)$/);
+              if (m) {
+                parts[i] = `${m[1]} ${e}${m[2]}`;
+              } else {
+                parts[i] = `${token} ${e}`;
+              }
+              inserted += 1;
+            }
+          }
+          return parts.join('');
+        }
+
+        return { loadExternalLibrary, extractStrip, decorateInline };
+      })();
+
+      // ---------- DOM Elements ----------
+      const el = {
+        statusPill: document.getElementById('statusPill'),
+        statusText: document.getElementById('statusText'),
+        toggleSettingsBtn: document.getElementById('toggleSettingsBtn'),
+        quitServiceBtn: document.getElementById('quitServiceBtn'),
+        settingsDrawer: document.getElementById('settingsDrawer'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        toggleKeyBtn: document.getElementById('toggleKeyBtn'),
+        audioSourceSelect: document.getElementById('audioSourceSelect'),
+        micPickerWrap: document.getElementById('micPickerWrap'),
+        micDeviceSelect: document.getElementById('micDeviceSelect'),
+        refreshDevicesBtn: document.getElementById('refreshDevicesBtn'),
+        sourceHint: document.getElementById('sourceHint'),
+        modelSelect: document.getElementById('modelSelect'),
+        customModelInput: document.getElementById('customModelInput'),
+        fetchModelsBtn: document.getElementById('fetchModelsBtn'),
+        modelHint: document.getElementById('modelHint'),
+        targetLangSelect: document.getElementById('targetLangSelect'),
+        silenceGateToggle: document.getElementById('silenceGateToggle'),
+        contextInput: document.getElementById('contextInput'),
+        startStopBtn: document.getElementById('startStopBtn'),
+        meterFill: document.getElementById('meterFill'),
+        kidModeSelect: document.getElementById('kidModeSelect'),
+        speakVoiceToggle: document.getElementById('speakVoiceToggle'),
+        voiceOutWrap: document.getElementById('voiceOutWrap'),
+        voiceOutputSelect: document.getElementById('voiceOutputSelect'),
+        pickOutputBtn: document.getElementById('pickOutputBtn'),
+        testVoiceOutBtn: document.getElementById('testVoiceOutBtn'),
+        showSourceToggle: document.getElementById('showSourceToggle'),
+        fontDownBtn: document.getElementById('fontDownBtn'),
+        fontUpBtn: document.getElementById('fontUpBtn'),
+        pipBtn: document.getElementById('pipBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        alertBanner: document.getElementById('alertBanner'),
+        alertText: document.getElementById('alertText'),
+        dismissAlertBtn: document.getElementById('dismissAlertBtn'),
+        captionStage: document.getElementById('captionStage'),
+        emptyState: document.getElementById('emptyState'),
+        hiddenCaptureVideo: document.getElementById('hiddenCaptureVideo'),
+        footerStats: document.getElementById('footerStats'),
+        gateStatus: document.getElementById('gateStatus'),
+      };
+
+      // ---------- Inline AudioWorklet Code ----------
+      // Captures incoming Float32 audio, downsamples to 16 kHz mono if needed,
+      // and posts 2048-sample (128 ms) Int16 PCM buffers + RMS level back to main thread.
+      const WORKLET_CODE = `
+        class Pcm16DownsamplerProcessor extends AudioWorkletProcessor {
+          constructor() {
+            super();
+            this.targetRate = 16000;
+            this.chunkSize = 2048;
+            this.outBuffer = new Int16Array(this.chunkSize);
+            this.outIndex = 0;
+            this.srcAccum = 0;
+            this.srcCount = 0;
+            this.srcPos = 0;
+            this.rmsSum = 0;
+            this.rmsCount = 0;
+          }
+
+          process(inputs) {
+            const input = inputs[0];
+            if (!input || input.length === 0 || input[0].length === 0) {
+              return true;
+            }
+            const channels = input.length;
+            const frameLen = input[0].length;
+            const ratio = sampleRate / this.targetRate;
+
+            for (let i = 0; i < frameLen; i++) {
+              // Mix down to mono
+              let sample = 0;
+              for (let c = 0; c < channels; c++) {
+                sample += input[c][i];
+              }
+              sample /= channels;
+
+              if (ratio <= 1.001) {
+                this.pushSample(sample);
+              } else {
+                this.srcAccum += sample;
+                this.srcCount += 1;
+                this.srcPos += 1;
+                if (this.srcPos >= ratio) {
+                  this.pushSample(this.srcAccum / this.srcCount);
+                  this.srcAccum = 0;
+                  this.srcCount = 0;
+                  this.srcPos -= ratio;
+                }
+              }
+            }
+            return true;
+          }
+
+          pushSample(sample) {
+            const clamped = Math.max(-1, Math.min(1, sample));
+            this.rmsSum += clamped * clamped;
+            this.rmsCount += 1;
+            const s16 = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+            this.outBuffer[this.outIndex++] = s16 | 0;
+
+            if (this.outIndex >= this.chunkSize) {
+              const rms = Math.sqrt(this.rmsSum / Math.max(1, this.rmsCount));
+              const copy = this.outBuffer.slice(0);
+              this.port.postMessage({ pcm: copy.buffer, rms }, [copy.buffer]);
+              this.outIndex = 0;
+              this.rmsSum = 0;
+              this.rmsCount = 0;
+            }
+          }
+        }
+        registerProcessor('pcm16-downsampler', Pcm16DownsamplerProcessor);
+      `;
+
+      // ---------- UI Helpers ----------
+      function setStatus(mode, text) {
+        el.statusPill.className = 'status-pill ' + mode;
+        el.statusText.textContent = text;
+      }
+
+      function showBanner(type, message) {
+        el.alertBanner.className = `banner show ${type}`;
+        el.alertText.textContent = message;
+      }
+
+      function hideBanner() {
+        el.alertBanner.className = 'banner';
+        el.alertText.textContent = '';
+      }
+
+      function getSelectedModel() {
+        if (el.modelSelect.value === 'custom') {
+          const val = el.customModelInput.value.trim();
+          if (!val) return 'models/gemini-4-live-translate';
+          return val.startsWith('models/') ? val : `models/${val}`;
+        }
+        return el.modelSelect.value;
+      }
+
+      function isLiveTranslateModel(modelName) {
+        return modelName.toLowerCase().includes('live-translate');
+      }
+
+      function updateModelHint() {
+        const model = getSelectedModel();
+        if (isLiveTranslateModel(model)) {
+          el.modelHint.innerHTML = 'Live Translate uses native <code>translationConfig</code> for simultaneous streaming captions.';
+        } else {
+          el.modelHint.innerHTML = 'Standard Live model: uses <code>systemInstruction</code> to request simultaneous translation.';
+        }
+      }
+
+      function updateFooter() {
+        let voiceMode = 'Captions Only';
+        if (el.speakVoiceToggle.checked) {
+          const outName = state.outputSinkLabel && state.outputSinkId
+            ? state.outputSinkLabel.slice(0, 26)
+            : 'Default Speaker';
+          voiceMode = `Voice → ${outName}`;
+        }
+        const stateLabel = state.isRunning
+          ? (state.setupComplete ? `Streaming · ${state.chunksSent} chunks` : 'Connecting…')
+          : 'Idle';
+        const emojiNote = state.kidMode !== 'standard' ? ` · Emojis (${state.emojiSource})` : '';
+        el.footerStats.textContent = `${stateLabel} · 16 kHz PCM · ${voiceMode}${emojiNote}`;
+        if (!state.isRunning) {
+          el.gateStatus.textContent = '';
+        } else if (state.silencePaused) {
+          el.gateStatus.textContent = 'Silence gate: paused (saving quota)';
+        } else if (el.silenceGateToggle.checked) {
+          el.gateStatus.textContent = 'Silence gate: active';
+        } else {
+          el.gateStatus.textContent = 'Silence gate: off';
+        }
+      }
+
+      function applyFontSize(size) {
+        state.fontSize = Math.max(18, Math.min(64, size));
+        document.documentElement.style.setProperty('--caption-size', `${state.fontSize}px`);
+        document.documentElement.style.setProperty('--source-size', `${Math.max(13, Math.round(state.fontSize * 0.48))}px`);
+        document.documentElement.style.setProperty('--emoji-strip-size', `${Math.max(28, Math.min(68, Math.round(state.fontSize * 1.25)))}px`);
+        localStorage.setItem(STORAGE_KEYS.fontSize, String(state.fontSize));
+        syncPipStyles();
+      }
+
+      function renderCaptionContent(cap) {
+        if (!cap || !cap.domTarget) return;
+        const cleaned = cap.targetText.trim();
+        if (!cleaned) {
+          if (cap.domEmojis) cap.domEmojis.textContent = '';
+          cap.domTarget.classList.add('placeholder');
+          cap.domTarget.textContent = 'Listening…';
+          return;
+        }
+        cap.domTarget.classList.remove('placeholder');
+        if (state.kidMode === 'standard') {
+          if (cap.domEmojis) cap.domEmojis.textContent = '';
+          cap.domTarget.textContent = cleaned;
+        } else {
+          const strip = EmojiEngine.extractStrip(cleaned, 5);
+          if (cap.domEmojis) cap.domEmojis.textContent = strip.join(' ');
+          cap.domTarget.textContent = state.kidMode === 'inline'
+            ? EmojiEngine.decorateInline(cleaned, 6)
+            : cleaned;
+        }
+      }
+
+      function rerenderAllCaptions() {
+        state.captions.forEach(renderCaptionContent);
+        syncPipContent();
+      }
+
+      function formatTime(date) {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      // ---------- Caption Rendering & Document PiP ----------
+      function ensureActiveCaption() {
+        if (state.activeCaption && !state.activeCaption.finalized) {
+          return state.activeCaption;
+        }
+        el.emptyState.style.display = 'none';
+        const item = {
+          id: `cap-${++state.captionCounter}`,
+          sourceText: '',
+          targetText: '',
+          time: formatTime(new Date()),
+          finalized: false,
+          dom: null,
+          domSource: null,
+          domTarget: null,
+        };
+        const card = document.createElement('div');
+        card.className = 'caption-card live';
+        card.id = item.id;
+
+        const meta = document.createElement('div');
+        meta.className = 'caption-meta';
+        meta.innerHTML = `<span>${item.time}</span><span>LIVE</span>`;
+
+        const src = document.createElement('div');
+        src.className = 'caption-source';
+
+        const emojis = document.createElement('div');
+        emojis.className = 'caption-emojis';
+        emojis.setAttribute('aria-hidden', 'true');
+
+        const tgt = document.createElement('div');
+        tgt.className = 'caption-text placeholder';
+        tgt.textContent = 'Listening…';
+
+        card.append(meta, src, emojis, tgt);
+        el.captionStage.appendChild(card);
+
+        item.dom = card;
+        item.domSource = src;
+        item.domEmojis = emojis;
+        item.domTarget = tgt;
+
+        state.captions.push(item);
+        state.activeCaption = item;
+
+        // Keep DOM light during long calls
+        if (state.captions.length > 150) {
+          const old = state.captions.shift();
+          old.dom?.remove();
+        }
+
+        scrollStageToBottom();
+        syncPipContent();
+        return item;
+      }
+
+      function finalizeActiveCaption() {
+        clearTimeout(state.bubbleSplitTimer);
+        state.bubbleSplitTimer = null;
+        if (!state.activeCaption) return;
+        const cap = state.activeCaption;
+        cap.finalized = true;
+        if (cap.dom) {
+          if (!cap.sourceText.trim() && !cap.targetText.trim()) {
+            cap.dom.remove();
+            state.captions = state.captions.filter((c) => c !== cap);
+          } else {
+            cap.dom.classList.remove('live');
+            const statusSpan = cap.dom.querySelector('.caption-meta span:last-child');
+            if (statusSpan) statusSpan.textContent = '';
+          }
+        }
+        state.activeCaption = null;
+        syncPipContent();
+      }
+
+      function scheduleBubbleSplit() {
+        clearTimeout(state.bubbleSplitTimer);
+        state.bubbleSplitTimer = setTimeout(() => {
+          if (state.activeCaption && (state.activeCaption.targetText.trim() || state.activeCaption.sourceText.trim())) {
+            finalizeActiveCaption();
+          }
+        }, BUBBLE_IDLE_SPLIT_MS);
+      }
+
+      function appendSourceText(chunk) {
+        if (!chunk) return;
+        const cap = ensureActiveCaption();
+        cap.sourceText += chunk;
+        cap.domSource.textContent = cap.sourceText.trim();
+        scrollStageToBottom();
+        syncPipContent();
+        scheduleBubbleSplit();
+      }
+
+      function appendTargetText(chunk) {
+        if (!chunk) return;
+        const cap = ensureActiveCaption();
+        cap.targetText += chunk;
+        const cleaned = cap.targetText.trim();
+        renderCaptionContent(cap);
+        scrollStageToBottom();
+        syncPipContent();
+
+        // Break readable subtitle cards cleanly at sentence boundaries for continuous translation
+        const endsSentence = /[.!?。！？]\s*$/.test(cap.targetText);
+        const maxChars = state.kidMode === 'standard' ? BUBBLE_MAX_CHARS : KID_BUBBLE_MAX_CHARS;
+        if (endsSentence && cleaned.length >= maxChars) {
+          finalizeActiveCaption();
+        } else {
+          scheduleBubbleSplit();
+        }
+      }
+
+      function scrollStageToBottom() {
+        requestAnimationFrame(() => {
+          el.captionStage.scrollTop = el.captionStage.scrollHeight;
+        });
+      }
+
+      function clearCaptions() {
+        finalizeActiveCaption();
+        state.captions.forEach((c) => c.dom?.remove());
+        state.captions = [];
+        state.activeCaption = null;
+        el.emptyState.style.display = '';
+        syncPipContent();
+      }
+
+      // Document Picture-in-Picture (Always-on-top floating subtitle bar in Chrome)
+      async function togglePipWindow() {
+        if (state.pipWindow && !state.pipWindow.closed) {
+          state.pipWindow.close();
+          state.pipWindow = null;
+          state.pipStage = null;
+          el.pipBtn.classList.remove('active');
+          el.pipBtn.textContent = 'Pop Out Subtitles';
+          return;
+        }
+        if (!('documentPictureInPicture' in window)) {
+          showBanner('info', 'Floating always-on-top subtitles require Google Chrome 116+ on desktop.');
+          return;
+        }
+        try {
+          const pipWin = await window.documentPictureInPicture.requestWindow({
+            width: 740,
+            height: 220,
+          });
+          pipWin.document.head.innerHTML = `
+            <title>RealVoice Subtitles</title>
+            <style>
+              * { box-sizing: border-box; }
+              body {
+                margin: 0;
+                padding: 12px 16px;
+                background: #0d1218;
+                color: #f8fafc;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-end;
+                min-height: 100vh;
+                overflow-y: auto;
+              }
+              #pipStage {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+              }
+              .src {
+                color: #94a3b8;
+                font-size: var(--pip-src-size, 14px);
+                line-height: 1.35;
+              }
+              .emojis {
+                font-size: var(--pip-emoji-size, 34px);
+                line-height: 1.2;
+                letter-spacing: 5px;
+              }
+              .tgt {
+                color: #ffffff;
+                font-weight: 700;
+                font-size: var(--pip-tgt-size, 26px);
+                line-height: 1.3;
+              }
+              .prev {
+                opacity: 0.55;
+                font-size: calc(var(--pip-tgt-size, 26px) * 0.72);
+                font-weight: 600;
+              }
+              .empty {
+                color: #94a3b8;
+                font-size: 16px;
+                text-align: center;
+                padding: 20px 0;
+              }
+            </style>
+          `;
+          const stage = pipWin.document.createElement('div');
+          stage.id = 'pipStage';
+          pipWin.document.body.appendChild(stage);
+
+          state.pipWindow = pipWin;
+          state.pipStage = stage;
+          el.pipBtn.classList.add('active');
+          el.pipBtn.textContent = 'Close Floating Bar';
+
+          pipWin.addEventListener('pagehide', () => {
+            state.pipWindow = null;
+            state.pipStage = null;
+            el.pipBtn.classList.remove('active');
+            el.pipBtn.textContent = 'Pop Out Subtitles';
+          });
+
+          syncPipStyles();
+          syncPipContent();
+        } catch (err) {
+          showBanner('warn', `Could not open floating subtitle window: ${err.message}`);
+        }
+      }
+
+      function syncPipStyles() {
+        if (!state.pipWindow || state.pipWindow.closed) return;
+        const root = state.pipWindow.document.documentElement;
+        const pipSize = Math.max(18, Math.min(46, Math.round(state.fontSize * 0.85)));
+        root.style.setProperty('--pip-tgt-size', `${pipSize}px`);
+        root.style.setProperty('--pip-src-size', `${Math.max(12, Math.round(pipSize * 0.5))}px`);
+        root.style.setProperty('--pip-emoji-size', `${Math.max(26, Math.min(52, Math.round(pipSize * 1.2)))}px`);
+      }
+
+      function syncPipContent() {
+        if (!state.pipStage || !state.pipWindow || state.pipWindow.closed) return;
+        const recent = state.captions.slice(-2);
+        state.pipStage.innerHTML = '';
+        if (recent.length === 0) {
+          const empty = state.pipWindow.document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = state.isRunning ? 'Listening for Grandparents…' : 'Ready — click Start Translating';
+          state.pipStage.appendChild(empty);
+          return;
+        }
+        recent.forEach((cap, idx) => {
+          const isLatest = idx === recent.length - 1;
+          if (el.showSourceToggle.checked && cap.sourceText.trim()) {
+            const s = state.pipWindow.document.createElement('div');
+            s.className = 'src';
+            s.textContent = cap.sourceText.trim();
+            state.pipStage.appendChild(s);
+          }
+          const cleaned = cap.targetText.trim();
+          if (isLatest && cleaned && state.kidMode !== 'standard') {
+            const strip = EmojiEngine.extractStrip(cleaned, 5);
+            if (strip.length > 0) {
+              const em = state.pipWindow.document.createElement('div');
+              em.className = 'emojis';
+              em.textContent = strip.join(' ');
+              state.pipStage.appendChild(em);
+            }
+          }
+          const t = state.pipWindow.document.createElement('div');
+          t.className = isLatest ? 'tgt' : 'prev';
+          if (!cleaned) {
+            t.textContent = 'Listening…';
+          } else {
+            t.textContent = state.kidMode === 'inline'
+              ? EmojiEngine.decorateInline(cleaned, 6)
+              : cleaned;
+          }
+          state.pipStage.appendChild(t);
+        });
+        state.pipWindow.scrollTo(0, state.pipWindow.document.body.scrollHeight);
+      }
+
+      // ---------- Audio Device Enumeration ----------
+      async function populateMicDevices() {
+        if (!navigator.mediaDevices?.enumerateDevices) return;
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const audioInputs = devices.filter((d) => d.kind === 'audioinput');
+          const previous = el.micDeviceSelect.value;
+          el.micDeviceSelect.innerHTML = '';
+          if (audioInputs.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Default Microphone';
+            el.micDeviceSelect.appendChild(opt);
+            return;
+          }
+          audioInputs.forEach((d, idx) => {
+            const opt = document.createElement('option');
+            opt.value = d.deviceId;
+            opt.textContent = d.label || `Audio Input ${idx + 1}`;
+            el.micDeviceSelect.appendChild(opt);
+          });
+          if (previous && [...el.micDeviceSelect.options].some((o) => o.value === previous)) {
+            el.micDeviceSelect.value = previous;
+          }
+        } catch {
+          // Ignore permission errors before first capture
+        }
+      }
+
+      // ---------- Fetch Available Gemini Live Models ----------
+      async function fetchAvailableModels() {
+        const apiKey = el.apiKeyInput.value.trim();
+        if (!apiKey) {
+          showBanner('warn', 'Enter your Gemini API Key first, then click "Fetch available models".');
+          el.apiKeyInput.focus();
+          return;
+        }
+        el.fetchModelsBtn.disabled = true;
+        el.fetchModelsBtn.textContent = 'Checking…';
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=200`
+          );
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error?.message || `HTTP ${res.status}`);
+          }
+          const models = (data.models || []).filter((m) => {
+            const methods = m.supportedGenerationMethods || [];
+            const name = (m.name || '').toLowerCase();
+            return methods.includes('bidiGenerateContent') || name.includes('live') || name.includes('native-audio');
+          });
+          if (models.length === 0) {
+            showBanner('warn', 'API key worked, but no bidi/live models were listed. Keep default or enter a custom model.');
+            return;
+          }
+          const prev = el.modelSelect.value;
+          el.modelSelect.innerHTML = '';
+          models.forEach((m) => {
+            const opt = document.createElement('option');
+            opt.value = m.name;
+            opt.textContent = `${m.name}${m.displayName ? ` (${m.displayName})` : ''}`;
+            el.modelSelect.appendChild(opt);
+          });
+          const customOpt = document.createElement('option');
+          customOpt.value = 'custom';
+          customOpt.textContent = 'Custom model name…';
+          el.modelSelect.appendChild(customOpt);
+
+          if ([...el.modelSelect.options].some((o) => o.value === prev)) {
+            el.modelSelect.value = prev;
+          } else {
+            const preferred = models.find((m) => m.name.includes('live-translate'));
+            if (preferred) el.modelSelect.value = preferred.name;
+          }
+          el.customModelInput.style.display = el.modelSelect.value === 'custom' ? 'block' : 'none';
+          updateModelHint();
+          showBanner('info', `Found ${models.length} live-capable Gemini model(s) for your API key.`);
+        } catch (err) {
+          showBanner('error', `Could not list models: ${err.message}`);
+        } finally {
+          el.fetchModelsBtn.disabled = false;
+          el.fetchModelsBtn.textContent = 'Fetch available models';
+        }
+      }
+
+      // ---------- Binary / Base64 Helpers ----------
+      function int16BufferToBase64(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToInt16Array(base64) {
+        const binary = atob(base64);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+      }
+
+      // ---------- Translated Voice Playback (24 kHz PCM) & Output Device Routing ----------
+      function isLikelyHeadsetOrBluetooth(label) {
+        return /airpod|bluetooth|headphone|headset|buds|beats|bose|sony|jbl|earbud|wireless|usb/i.test(label || '');
+      }
+
+      async function populateOutputDevices({ autoPickBluetooth = false } = {}) {
+        if (!navigator.mediaDevices?.enumerateDevices) return [];
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const outputs = devices.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+          state.knownOutputDevices = outputs.map((d) => ({ deviceId: d.deviceId, label: d.label }));
+
+          const prevId = state.outputSinkId;
+          const prevLabel = state.outputSinkLabel;
+          el.voiceOutputSelect.innerHTML = '';
+
+          const defaultOpt = document.createElement('option');
+          defaultOpt.value = '';
+          defaultOpt.textContent = 'System Default Speaker';
+          el.voiceOutputSelect.appendChild(defaultOpt);
+
+          outputs.forEach((d, idx) => {
+            const opt = document.createElement('option');
+            opt.value = d.deviceId;
+            opt.textContent = d.label || `Speaker / Output ${idx + 1}`;
+            el.voiceOutputSelect.appendChild(opt);
+          });
+
+          // Try to restore previous sink by ID first, then by exact label
+          let matched = outputs.find((d) => prevId && d.deviceId === prevId)
+            || outputs.find((d) => prevLabel && d.label && d.label === prevLabel);
+
+          if (!matched && autoPickBluetooth) {
+            matched = outputs.find((d) => isLikelyHeadsetOrBluetooth(d.label));
+          }
+
+          if (matched) {
+            state.outputSinkId = matched.deviceId;
+            state.outputSinkLabel = matched.label || 'Selected Output';
+            el.voiceOutputSelect.value = matched.deviceId;
+            localStorage.setItem(STORAGE_KEYS.outputSinkId, state.outputSinkId);
+            localStorage.setItem(STORAGE_KEYS.outputSinkLabel, state.outputSinkLabel);
+          } else if (prevId) {
+            // Previously chosen Bluetooth output is no longer connected
+            if (el.speakVoiceToggle.checked && state.isRunning) {
+              // CRITICAL anti-echo safeguard: auto-pause voice instead of falling back to Mac speakers
+              el.speakVoiceToggle.checked = false;
+              showBanner(
+                'warn',
+                `Output "${prevLabel || 'Bluetooth'}" disconnected — English voice was paused automatically so it doesn't echo over your Mac speakers.`
+              );
+            }
+            el.voiceOutputSelect.value = '';
+            state.outputSinkId = '';
+          }
+
+          updateFooter();
+          return outputs;
+        } catch {
+          return [];
+        }
+      }
+
+      async function applyOutputSinkToContext(ctx, sinkId) {
+        if (!ctx || typeof ctx.setSinkId !== 'function') return false;
+        try {
+          await ctx.setSinkId(sinkId || '');
+          return true;
+        } catch (err) {
+          console.warn('setSinkId failed:', err);
+          showBanner('warn', `Could not switch voice output device: ${err.message}. Check that the Bluetooth device is still connected.`);
+          return false;
+        }
+      }
+
+      async function ensurePlaybackContext(sampleRate = 24000) {
+        if (!state.playCtx) {
+          state.playCtx = new AudioContext({ sampleRate });
+          state.nextPlayTime = 0;
+        }
+        if (typeof state.playCtx.setSinkId === 'function' && state.outputSinkId) {
+          const currentSink = typeof state.playCtx.sinkId === 'string' ? state.playCtx.sinkId : '';
+          if (currentSink !== state.outputSinkId) {
+            await applyOutputSinkToContext(state.playCtx, state.outputSinkId);
+          }
+        }
+        if (state.playCtx.state === 'suspended') {
+          await state.playCtx.resume().catch(() => {});
+        }
+        return state.playCtx;
+      }
+
+      async function unlockAndPickAudioOutput() {
+        if (!('setSinkId' in AudioContext.prototype)) {
+          showBanner('warn', 'Audio output routing requires Google Chrome 110+ on desktop.');
+          return;
+        }
+
+        // Path 1: Native Chrome selectAudioOutput modal (if available & enabled)
+        if (typeof navigator.mediaDevices?.selectAudioOutput === 'function') {
+          try {
+            const chosen = await navigator.mediaDevices.selectAudioOutput();
+            if (chosen) {
+              state.outputSinkId = chosen.deviceId;
+              state.outputSinkLabel = chosen.label || 'Selected Speaker';
+              localStorage.setItem(STORAGE_KEYS.outputSinkId, state.outputSinkId);
+              localStorage.setItem(STORAGE_KEYS.outputSinkLabel, state.outputSinkLabel);
+              await populateOutputDevices();
+              if (![...el.voiceOutputSelect.options].some((o) => o.value === chosen.deviceId)) {
+                const opt = document.createElement('option');
+                opt.value = chosen.deviceId;
+                opt.textContent = state.outputSinkLabel;
+                el.voiceOutputSelect.appendChild(opt);
+              }
+              el.voiceOutputSelect.value = chosen.deviceId;
+              if (state.playCtx) await applyOutputSinkToContext(state.playCtx, state.outputSinkId);
+              showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to confirm!`);
+              updateFooter();
+              return;
+            }
+          } catch (err) {
+            if (err.name === 'NotAllowedError') {
+              // User canceled native prompt — don't spam fallback
+              return;
+            }
+            // Fall through to getUserMedia unlock if selectAudioOutput is unsupported
+          }
+        }
+
+        // Path 2: Brief mic permission unlock (stopped immediately in <10ms so Bluetooth stays in crisp A2DP stereo!)
+        el.pickOutputBtn.disabled = true;
+        try {
+          const temp = await navigator.mediaDevices.getUserMedia({ audio: true });
+          temp.getTracks().forEach((t) => t.stop());
+          const outputs = await populateOutputDevices({ autoPickBluetooth: true });
+          if (state.outputSinkId) {
+            if (state.playCtx) await applyOutputSinkToContext(state.playCtx, state.outputSinkId);
+            showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to verify it plays only in the headphones!`);
+          } else if (outputs.length > 0) {
+            el.voiceOutputSelect.focus();
+            showBanner('info', 'Speakers unlocked! Pick your Bluetooth headphones from the dropdown next to "Speak English Voice".');
+          } else {
+            showBanner('warn', 'No extra speakers/Bluetooth headphones found. Connect Bluetooth first, then try again.');
+          }
+        } catch (err) {
+          showBanner('warn', `Could not unlock audio output list (${err.message}). Allow audio permission in Chrome to see Bluetooth devices.`);
+        } finally {
+          el.pickOutputBtn.disabled = false;
+        }
+      }
+
+      async function playTestChime() {
+        try {
+          const ctx = await ensurePlaybackContext(24000);
+          const now = ctx.currentTime + 0.02;
+          const notes = [523.25, 659.25]; // Gentle C5 -> E5 chime
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.16 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.3);
+          });
+          const dest = state.outputSinkId && state.outputSinkLabel ? state.outputSinkLabel : 'System Default Speaker';
+          showBanner('info', `Played test chime on: ${dest}`);
+        } catch (err) {
+          showBanner('warn', `Test chime failed: ${err.message}`);
+        }
+      }
+
+      async function playTranslatedAudio(base64Pcm, mimeType) {
+        if (!el.speakVoiceToggle.checked) return;
+        let sampleRate = 24000;
+        const rateMatch = /rate=(\d+)/i.exec(mimeType || '');
+        if (rateMatch) sampleRate = parseInt(rateMatch[1], 10) || 24000;
+
+        const ctx = await ensurePlaybackContext(sampleRate);
+        const int16 = base64ToInt16Array(base64Pcm);
+        if (int16.length === 0) return;
+
+        const float32 = new Float32Array(int16.length);
+        for (let i = 0; i < int16.length; i++) {
+          float32[i] = int16[i] / 0x8000;
+        }
+        const audioBuf = ctx.createBuffer(1, float32.length, sampleRate);
+        audioBuf.copyToChannel(float32, 0);
+
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (state.nextPlayTime < now) {
+          state.nextPlayTime = now + 0.04;
+        }
+        src.start(state.nextPlayTime);
+        state.nextPlayTime += audioBuf.duration;
+      }
+
+      // ---------- Audio Capture ----------
+      async function startAudioCapture() {
+        const sourceMode = el.audioSourceSelect.value;
+        let stream;
+
+        if (sourceMode === 'system') {
+          if (!navigator.mediaDevices?.getDisplayMedia) {
+            throw new Error('This browser does not support system audio capture. Please open this page in Desktop Google Chrome (141+ on macOS, or Google Chrome on Windows).');
+          }
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+              systemAudio: 'include',
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+            },
+          });
+
+          const audioTracks = stream.getAudioTracks();
+          if (audioTracks.length === 0) {
+            stream.getTracks().forEach((t) => t.stop());
+            throw new Error(
+              'No audio track was shared! Make sure you open this in Google Chrome (141+), share your Screen/Window, and check "Also share system audio" (and check macOS System Settings → Privacy & Security → Screen & System Audio Recording).'
+            );
+          }
+
+          // CRITICAL macOS Chrome safeguard: keep videoTrack alive in a hidden muted <video>
+          // so ScreenCaptureKit does not terminate the audio track prematurely.
+          el.hiddenCaptureVideo.srcObject = stream;
+          el.hiddenCaptureVideo.play().catch(() => {});
+
+          stream.getTracks().forEach((track) => {
+            track.addEventListener('ended', () => {
+              if (state.isRunning) {
+                showBanner('info', 'Audio sharing stopped from Chrome.');
+                stopSession();
+              }
+            });
+          });
+        } else {
+          const deviceId = el.micDeviceSelect.value;
+          const constraints = {
+            audio: {
+              ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          };
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          populateMicDevices();
+        }
+
+        state.mediaStream = stream;
+        const audioOnlyStream = new MediaStream(stream.getAudioTracks());
+
+        // Create AudioContext requesting 16 kHz; our worklet also downsamples automatically if browser ignores rate
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const captureCtx = new AudioCtx({ sampleRate: 16000 });
+        await captureCtx.resume();
+        state.captureCtx = captureCtx;
+
+        state.workletUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: 'application/javascript' }));
+        await captureCtx.audioWorklet.addModule(state.workletUrl);
+
+        const sourceNode = captureCtx.createMediaStreamSource(audioOnlyStream);
+        const workletNode = new AudioWorkletNode(captureCtx, 'pcm16-downsampler');
+        sourceNode.connect(workletNode);
+        // Do NOT connect workletNode to destination to prevent feedback!
+
+        workletNode.port.onmessage = (event) => {
+          const { pcm, rms } = event.data;
+          state.latestRms = rms;
+          handleCapturedPcmChunk(pcm, rms);
+        };
+
+        state.workletNode = workletNode;
+        state.lastSoundMs = Date.now();
+        state.lastSendMs = Date.now();
+        state.silencePaused = false;
+        state.preRoll = [];
+        startMeterLoop();
+      }
+
+      function stopAudioCapture() {
+        cancelAnimationFrame(state.audioLevelRaf);
+        state.latestRms = 0;
+        el.meterFill.style.width = '0%';
+
+        if (state.workletNode) {
+          state.workletNode.port.onmessage = null;
+          state.workletNode.disconnect();
+          state.workletNode = null;
+        }
+        if (state.captureCtx) {
+          state.captureCtx.close().catch(() => {});
+          state.captureCtx = null;
+        }
+        if (state.workletUrl) {
+          URL.revokeObjectURL(state.workletUrl);
+          state.workletUrl = null;
+        }
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach((t) => t.stop());
+          state.mediaStream = null;
+        }
+        el.hiddenCaptureVideo.srcObject = null;
+      }
+
+      function startMeterLoop() {
+        const tick = () => {
+          if (!state.isRunning) {
+            el.meterFill.style.width = '0%';
+            return;
+          }
+          // Perceptual boost so normal speech fills ~35%-85% of bar
+          const pct = Math.min(100, Math.round(Math.pow(state.latestRms * 12, 0.65) * 100));
+          el.meterFill.style.width = `${pct}%`;
+          state.audioLevelRaf = requestAnimationFrame(tick);
+        };
+        tick();
+      }
+
+      function sendPcmOverSocket(arrayBuffer) {
+        if (!state.ws || state.ws.readyState !== WebSocket.OPEN || !state.setupComplete) return;
+        const base64 = int16BufferToBase64(arrayBuffer);
+        state.ws.send(JSON.stringify({
+          realtimeInput: {
+            audio: {
+              mimeType: 'audio/pcm;rate=16000',
+              data: base64,
+            },
+          },
+        }));
+        state.chunksSent += 1;
+        state.lastSendMs = Date.now();
+        updateFooter();
+      }
+
+      function handleCapturedPcmChunk(pcmBuffer, rms) {
+        if (!state.isRunning || !state.setupComplete || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
+          return;
+        }
+
+        const now = Date.now();
+        if (!el.silenceGateToggle.checked) {
+          state.silencePaused = false;
+          sendPcmOverSocket(pcmBuffer);
+          return;
+        }
+
+        if (rms >= SILENCE_RMS_THRESHOLD) {
+          state.lastSoundMs = now;
+          if (state.silencePaused) {
+            state.silencePaused = false;
+            // Flush pre-roll buffers so the first syllable isn't clipped
+            while (state.preRoll.length > 0) {
+              sendPcmOverSocket(state.preRoll.shift());
+            }
+          }
+          sendPcmOverSocket(pcmBuffer);
+        } else {
+          if (!state.silencePaused) {
+            if (now - state.lastSoundMs > SILENCE_PAUSE_MS) {
+              state.silencePaused = true;
+              updateFooter();
+            } else {
+              sendPcmOverSocket(pcmBuffer);
+            }
+          } else {
+            // Keep rolling pre-roll buffer
+            state.preRoll.push(pcmBuffer);
+            if (state.preRoll.length > PRE_ROLL_CHUNKS) {
+              state.preRoll.shift();
+            }
+            // Send tiny keepalive silence frame every 45s to avoid 120s idle close (code 1008)
+            if (now - state.lastSendMs >= KEEPALIVE_INTERVAL_MS) {
+              sendPcmOverSocket(pcmBuffer);
+            }
+          }
+        }
+      }
+
+      // ---------- Gemini Live WebSocket ----------
+      function buildSetupPayload() {
+        const model = getSelectedModel();
+        const targetLang = el.targetLangSelect.value;
+        const contextText = el.contextInput.value.trim();
+
+        const generationConfig = {
+          responseModalities: ['AUDIO'],
+        };
+
+        const isKidMode = state.kidMode !== 'standard';
+        const kidReadingGuide =
+          isKidMode && targetLang === 'en'
+            ? ' Translate for a 7-year-old child reading live captions. Use short, warm, everyday Grade 1-2 English words (6 to 12 words per sentence). Break long thoughts into short simple sentences. Avoid hard idioms or big vocabulary.'
+            : '';
+
+        let systemText = (contextText + kidReadingGuide).trim();
+        if (isLiveTranslateModel(model)) {
+          generationConfig.translationConfig = {
+            targetLanguageCode: targetLang,
+            echoTargetLanguage: false,
+          };
+          if (!systemText) {
+            systemText = targetLang === 'en'
+              ? 'Translate spoken Chinese into simple, warm, natural English.'
+              : 'Translate spoken English into simple, warm, natural Chinese.';
+          }
+        } else {
+          const langName = targetLang === 'en' ? 'English' : 'Simplified Chinese';
+          systemText =
+            `You are a silent, real-time simultaneous interpreter. ` +
+            `For everything the speaker says, immediately translate it naturally into ${langName}. ` +
+            `Do NOT answer questions, do NOT chat, do NOT add commentary—only output the translation.` +
+            (systemText ? ` ${systemText}` : '');
+        }
+
+        return {
+          setup: {
+            model,
+            generationConfig,
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: {
+              parts: [{ text: systemText }],
+            },
+          },
+        };
+      }
+
+      function connectWebSocket() {
+        if (!state.isRunning) return;
+        const apiKey = el.apiKeyInput.value.trim();
+        const url = `${WS_ENDPOINT}?key=${encodeURIComponent(apiKey)}`;
+
+        state.setupComplete = false;
+        state.fatalCloseReason = null;
+        setStatus(
+          state.reconnectAttempts > 0 ? 'reconnecting' : 'connecting',
+          state.reconnectAttempts > 0 ? 'Reconnecting…' : 'Connecting…'
+        );
+
+        const ws = new WebSocket(url);
+        state.ws = ws;
+
+        ws.onopen = () => {
+          const setupPayload = buildSetupPayload();
+          ws.send(JSON.stringify(setupPayload));
+          updateFooter();
+        };
+
+        ws.onmessage = async (event) => {
+          try {
+            // CRITICAL: Gemini BidiGenerateContent sends binary Blob frames containing UTF-8 JSON
+            const raw = typeof event.data === 'string'
+              ? event.data
+              : (event.data instanceof Blob ? await event.data.text() : new TextDecoder().decode(event.data));
+            const msg = JSON.parse(raw);
+            handleServerMessage(msg);
+          } catch (err) {
+            console.error('Failed to parse WebSocket message:', err);
+          }
+        };
+
+        ws.onerror = (err) => {
+          console.error('WebSocket error:', err);
+        };
+
+        ws.onclose = (event) => {
+          state.ws = null;
+          state.setupComplete = false;
+          const reason = event.reason || `Code ${event.code}`;
+
+          if (!state.isRunning) {
+            setStatus('', 'Disconnected');
+            updateFooter();
+            return;
+          }
+
+          // Do not auto-retry invalid key/model/config errors on initial handshake
+          const isConfigError = !state.hadSetupCompleteThisRun && (event.code === 1007 || event.code === 1008 || event.code === 1003);
+          if (isConfigError) {
+            state.fatalCloseReason = reason;
+            showBanner(
+              'error',
+              `Gemini rejected the setup (${reason}). Check your API key or click Settings → "Fetch available models" to pick a supported Live model.`
+            );
+            stopSession({ keepBanner: true });
+            setStatus('error', 'Setup Error');
+            return;
+          }
+
+          if (state.reconnectAttempts >= 6) {
+            showBanner('error', `Lost connection repeatedly (${reason}). Click Start Translating to try again.`);
+            stopSession({ keepBanner: true });
+            setStatus('error', 'Disconnected');
+            return;
+          }
+
+          state.reconnectAttempts += 1;
+          setStatus('reconnecting', `Reconnecting (${state.reconnectAttempts})…`);
+          updateFooter();
+          clearTimeout(state.reconnectTimer);
+          state.reconnectTimer = setTimeout(() => {
+            if (state.isRunning) connectWebSocket();
+          }, 800);
+        };
+      }
+
+      function handleServerMessage(msg) {
+        if (msg.setupComplete !== undefined) {
+          state.setupComplete = true;
+          state.hadSetupCompleteThisRun = true;
+          state.reconnectAttempts = 0;
+          setStatus('live', 'Listening to Grandparents');
+          updateFooter();
+          syncPipContent();
+          return;
+        }
+
+        if (msg.error) {
+          showBanner('error', `Gemini API error: ${msg.error.message || JSON.stringify(msg.error)}`);
+          return;
+        }
+
+        const sc = msg.serverContent;
+        if (!sc) return;
+
+        if (sc.inputTranscription?.text) {
+          appendSourceText(sc.inputTranscription.text);
+        }
+
+        if (sc.outputTranscription?.text) {
+          appendTargetText(sc.outputTranscription.text);
+        }
+
+        if (sc.modelTurn?.parts) {
+          for (const part of sc.modelTurn.parts) {
+            if (part.thought) continue;
+            if (part.text && !sc.outputTranscription?.text) {
+              appendTargetText(part.text);
+            }
+            if (part.inlineData?.data && (part.inlineData.mimeType || '').startsWith('audio/pcm')) {
+              playTranslatedAudio(part.inlineData.data, part.inlineData.mimeType);
+            }
+          }
+        }
+
+        if (sc.turnComplete || sc.generationComplete) {
+          finalizeActiveCaption();
+        }
+      }
+
+      // ---------- Start / Stop ----------
+      async function startSession() {
+        hideBanner();
+        const apiKey = el.apiKeyInput.value.trim();
+        if (!apiKey) {
+          el.settingsDrawer.classList.remove('collapsed');
+          showBanner('warn', 'Please paste your free Gemini API Key in Settings first.');
+          el.apiKeyInput.focus();
+          return;
+        }
+
+        localStorage.setItem(STORAGE_KEYS.apiKey, apiKey);
+        localStorage.setItem(STORAGE_KEYS.model, el.modelSelect.value);
+        localStorage.setItem(STORAGE_KEYS.customModel, el.customModelInput.value.trim());
+        localStorage.setItem(STORAGE_KEYS.context, el.contextInput.value.trim());
+
+        el.startStopBtn.disabled = true;
+        setStatus('connecting', 'Requesting audio…');
+
+        try {
+          await startAudioCapture();
+        } catch (err) {
+          setStatus('', 'Disconnected');
+          el.startStopBtn.disabled = false;
+          showBanner('error', err.message || 'Could not start audio capture.');
+          return;
+        }
+
+        state.isRunning = true;
+        state.hadSetupCompleteThisRun = false;
+        state.reconnectAttempts = 0;
+        state.chunksSent = 0;
+        el.startStopBtn.disabled = false;
+        el.startStopBtn.textContent = 'Stop';
+        el.startStopBtn.className = 'danger';
+
+        // Collapse settings drawer once live so captions have maximum space
+        el.settingsDrawer.classList.add('collapsed');
+        el.toggleSettingsBtn.textContent = 'Settings';
+
+        connectWebSocket();
+      }
+
+      function stopSession({ keepBanner = false } = {}) {
+        state.isRunning = false;
+        state.setupComplete = false;
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
+
+        if (state.ws) {
+          const oldWs = state.ws;
+          state.ws = null;
+          try { oldWs.close(1000, 'User stopped'); } catch {}
+        }
+
+        stopAudioCapture();
+        finalizeActiveCaption();
+
+        if (state.playCtx) {
+          state.playCtx.close().catch(() => {});
+          state.playCtx = null;
+          state.nextPlayTime = 0;
+        }
+
+        el.startStopBtn.disabled = false;
+        el.startStopBtn.textContent = 'Start Translating';
+        el.startStopBtn.className = 'primary';
+
+        if (!keepBanner) {
+          setStatus('', 'Disconnected');
+        }
+        updateFooter();
+        syncPipContent();
+      }
+
+      // ---------- Event Listeners & Initialization ----------
+      function init() {
+        // Restore saved settings
+        el.apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.apiKey) || '';
+        const savedModel = localStorage.getItem(STORAGE_KEYS.model);
+        if (savedModel && [...el.modelSelect.options].some((o) => o.value === savedModel)) {
+          el.modelSelect.value = savedModel;
+        }
+        el.customModelInput.value = localStorage.getItem(STORAGE_KEYS.customModel) || '';
+        el.customModelInput.style.display = el.modelSelect.value === 'custom' ? 'block' : 'none';
+        const OLD_DEFAULT_CONTEXT = 'A loving Chinese grandma talking on WeChat to her English-speaking grandchild. Keep English simple, warm, natural, and easy for a kid to read.';
+        const savedContext = localStorage.getItem(STORAGE_KEYS.context);
+        if (savedContext !== null && savedContext !== OLD_DEFAULT_CONTEXT) {
+          el.contextInput.value = savedContext;
+        } else if (savedContext === OLD_DEFAULT_CONTEXT) {
+          localStorage.setItem(STORAGE_KEYS.context, el.contextInput.value);
+        }
+
+        const savedKidMode = localStorage.getItem(STORAGE_KEYS.kidMode) || 'kid7';
+        if (['kid7', 'inline', 'standard'].includes(savedKidMode)) {
+          state.kidMode = savedKidMode;
+          el.kidModeSelect.value = savedKidMode;
+        }
+
+        const savedShowSource = localStorage.getItem(STORAGE_KEYS.showSource);
+        const showSource = savedShowSource !== null ? savedShowSource === '1' : state.kidMode === 'standard';
+        el.showSourceToggle.checked = showSource;
+        document.body.classList.toggle('hide-source', !showSource);
+
+        const defaultFont = state.kidMode === 'standard' ? 32 : 36;
+        const savedFont = parseInt(localStorage.getItem(STORAGE_KEYS.fontSize) || String(defaultFont), 10);
+        if (!Number.isNaN(savedFont)) applyFontSize(savedFont);
+
+        state.outputSinkId = localStorage.getItem(STORAGE_KEYS.outputSinkId) || '';
+        state.outputSinkLabel = localStorage.getItem(STORAGE_KEYS.outputSinkLabel) || '';
+
+        updateModelHint();
+        updateFooter();
+        populateMicDevices();
+        populateOutputDevices();
+
+        if (navigator.mediaDevices?.addEventListener) {
+          navigator.mediaDevices.addEventListener('devicechange', () => {
+            populateMicDevices();
+            populateOutputDevices();
+          });
+        }
+
+        // Asynchronously enrich emoji dictionary with emojilib (never blocks startup if offline)
+        EmojiEngine.loadExternalLibrary(() => {
+          state.emojiSource = 'emojilib';
+          updateFooter();
+          rerenderAllCaptions();
+        });
+
+        if (!('documentPictureInPicture' in window)) {
+          el.pipBtn.disabled = true;
+          el.pipBtn.title = 'Requires Google Chrome 116+ on desktop';
+        }
+
+        // Environment detection: local server vs. public HTTPS host vs. file://
+        const isFileOrigin = location.protocol === 'file:';
+        const isLocalServer = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const isWindows = /Win/i.test(navigator.platform || navigator.userAgent || '');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        const forgetKeyBtn = document.getElementById('forgetKeyBtn');
+        const modalKeyBox = document.getElementById('modalKeyBox');
+        const modalApiKeyInput = document.getElementById('modalApiKeyInput');
+        const modalStepMeter = document.getElementById('modalStepMeter');
+        const modalStepBluetooth = document.getElementById('modalStepBluetooth');
+        const modalStepStop = document.getElementById('modalStepStop');
+
+        const isDesktopChrome = /Chrome\//i.test(navigator.userAgent || '') && !/Mobile|Android|iP(hone|ad|od)/i.test(navigator.userAgent || '');
+
+        if (isFileOrigin) {
+          showBanner(
+            'error',
+            'Chrome disables audio capture on file:// URLs. Open this page via its HTTPS link, or double-click Start (Start.app) locally.'
+          );
+        } else if (!isDesktopChrome) {
+          showBanner(
+            'warn',
+            'Google Chrome on Desktop Required: Safari, Firefox, and mobile browsers do not support WeChat system audio capture, floating subtitles, or Bluetooth speaker routing. Please open this page in Google Chrome on your Mac or PC.'
+          );
+        }
+
+        if (!isLocalServer) {
+          el.quitServiceBtn.style.display = 'none';
+          if (modalStepStop) {
+            modalStepStop.innerHTML = 'When finished, click <strong>Stop</strong> (or simply close this browser tab).';
+          }
+          if (!isFileOrigin && copyLinkBtn) {
+            copyLinkBtn.style.display = 'inline-block';
+            copyLinkBtn.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(location.href);
+                copyLinkBtn.textContent = '✓ Copied!';
+                setTimeout(() => { copyLinkBtn.textContent = '🔗 Copy Link'; }, 1800);
+              } catch {
+                showBanner('info', `Share this link: ${location.href}`);
+              }
+            });
+          }
+        }
+
+        if (isWindows) {
+          el.sourceHint.innerHTML = 'On Windows Google Chrome: pick <strong>Entire Screen</strong> and check <strong>"Also share system audio"</strong>.';
+          if (modalStepMeter) {
+            modalStepMeter.innerHTML = 'Watch the green <strong>AUDIO</strong> meter move when Grandparents speak.';
+          }
+          if (modalStepBluetooth) {
+            modalStepBluetooth.innerHTML = 'Optional <strong>Bluetooth English Voice</strong>: connect headphones, keep Windows default output on your speakers, enable <strong>Speak English Voice</strong>, click <strong>🎧 Pick Bluetooth</strong>, and hit <strong>🔔 Test</strong>.';
+          }
+        }
+
+        el.toggleSettingsBtn.addEventListener('click', () => {
+          const collapsed = el.settingsDrawer.classList.toggle('collapsed');
+          el.toggleSettingsBtn.textContent = collapsed ? 'Settings' : 'Hide Settings';
+        });
+
+        el.toggleKeyBtn.addEventListener('click', () => {
+          const isPwd = el.apiKeyInput.type === 'password';
+          el.apiKeyInput.type = isPwd ? 'text' : 'password';
+          el.toggleKeyBtn.textContent = isPwd ? 'Hide' : 'Show';
+        });
+
+        if (forgetKeyBtn) {
+          forgetKeyBtn.addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEYS.apiKey);
+            el.apiKeyInput.value = '';
+            if (modalApiKeyInput) modalApiKeyInput.value = '';
+            showBanner('info', 'Removed saved Gemini API key from this browser.');
+          });
+        }
+
+        el.audioSourceSelect.addEventListener('change', () => {
+          const isMic = el.audioSourceSelect.value === 'mic';
+          el.micPickerWrap.style.display = isMic ? 'flex' : 'none';
+          el.sourceHint.innerHTML = isMic
+            ? (isWindows
+              ? 'Pick your Microphone or a virtual loopback cable like <strong>VB-Cable</strong>.'
+              : 'Pick your Microphone or a virtual loopback cable like <strong>BlackHole 2ch</strong>.')
+            : (isWindows
+              ? 'On Windows Google Chrome: pick <strong>Entire Screen</strong> and check <strong>"Also share system audio"</strong>.'
+              : 'On macOS Chrome 141+: pick Window or Entire Screen and check <strong>"Share system audio"</strong>.');
+          if (isMic) populateMicDevices();
+        });
+
+        el.refreshDevicesBtn.addEventListener('click', populateMicDevices);
+
+        el.modelSelect.addEventListener('change', () => {
+          el.customModelInput.style.display = el.modelSelect.value === 'custom' ? 'block' : 'none';
+          updateModelHint();
+        });
+        el.customModelInput.addEventListener('input', updateModelHint);
+        el.fetchModelsBtn.addEventListener('click', fetchAvailableModels);
+
+        el.startStopBtn.addEventListener('click', () => {
+          if (state.isRunning) {
+            stopSession();
+          } else {
+            startSession();
+          }
+        });
+
+        el.speakVoiceToggle.addEventListener('change', () => {
+          const on = el.speakVoiceToggle.checked;
+          el.voiceOutWrap.style.display = on ? 'flex' : 'none';
+          if (on) {
+            populateOutputDevices();
+            if (!state.outputSinkId) {
+              showBanner(
+                'warn',
+                'Tip: Click "🎧 Pick Bluetooth" to send English voice only to your kid\'s Bluetooth headphones (and keep macOS Sound Output on MacBook Speakers so WeChat stays on speakers with zero echo!).'
+              );
+            } else {
+              showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to double-check.`);
+            }
+          } else {
+            hideBanner();
+          }
+          updateFooter();
+        });
+
+        el.voiceOutputSelect.addEventListener('change', async () => {
+          const id = el.voiceOutputSelect.value;
+          const label = el.voiceOutputSelect.options[el.voiceOutputSelect.selectedIndex]?.textContent || '';
+          state.outputSinkId = id;
+          state.outputSinkLabel = id ? label : '';
+          localStorage.setItem(STORAGE_KEYS.outputSinkId, state.outputSinkId);
+          localStorage.setItem(STORAGE_KEYS.outputSinkLabel, state.outputSinkLabel);
+          if (state.playCtx) {
+            await applyOutputSinkToContext(state.playCtx, state.outputSinkId);
+          }
+          updateFooter();
+          if (id) {
+            showBanner('info', `English voice routed to: ${state.outputSinkLabel}. Click 🔔 Test to verify.`);
+          } else {
+            showBanner('warn', 'Using System Default Speaker. Wear headphones so English voice does not echo into WeChat!');
+          }
+        });
+
+        el.pickOutputBtn.addEventListener('click', unlockAndPickAudioOutput);
+        el.testVoiceOutBtn.addEventListener('click', playTestChime);
+
+        el.kidModeSelect.addEventListener('change', () => {
+          state.kidMode = el.kidModeSelect.value;
+          localStorage.setItem(STORAGE_KEYS.kidMode, state.kidMode);
+          updateFooter();
+          rerenderAllCaptions();
+          if (state.isRunning) {
+            showBanner('info', 'Emoji display updated right away! Stop & Start if you also want to refresh the reading-level prompt.');
+          }
+        });
+
+        el.showSourceToggle.addEventListener('change', () => {
+          localStorage.setItem(STORAGE_KEYS.showSource, el.showSourceToggle.checked ? '1' : '0');
+          document.body.classList.toggle('hide-source', !el.showSourceToggle.checked);
+          syncPipContent();
+        });
+
+        el.silenceGateToggle.addEventListener('change', updateFooter);
+        el.fontDownBtn.addEventListener('click', () => applyFontSize(state.fontSize - 4));
+        el.fontUpBtn.addEventListener('click', () => applyFontSize(state.fontSize + 4));
+        el.pipBtn.addEventListener('click', togglePipWindow);
+        el.clearBtn.addEventListener('click', clearCaptions);
+        el.dismissAlertBtn.addEventListener('click', hideBanner);
+
+        const quitService = async () => {
+          el.quitServiceBtn.disabled = true;
+          el.quitServiceBtn.textContent = 'Stopping…';
+
+          // Stop active capture, WebSocket, and floating subtitle bar first
+          if (state.isRunning) {
+            stopSession();
+          }
+          if (state.pipWindow && !state.pipWindow.closed) {
+            try { state.pipWindow.close(); } catch {}
+            state.pipWindow = null;
+            state.pipStage = null;
+          }
+
+          try {
+            const res = await fetch('/api/shutdown', {
+              method: 'POST',
+              headers: { 'X-RealVoice-Action': 'shutdown' },
+            });
+            if (res.status === 501) {
+              showBanner(
+                'warn',
+                'Audio capture stopped! This tab was started with a plain `http.server` that cannot self-quit — press Ctrl+C in Terminal (or run Stop RealVoice.command) to close it.'
+              );
+              el.quitServiceBtn.disabled = false;
+              el.quitServiceBtn.textContent = '✕ Quit Service';
+              return;
+            }
+          } catch {
+            // Connection dropped right after shutdown or server already stopped — proceed to stopped screen
+          }
+
+          const overlay = document.createElement('div');
+          overlay.style.cssText =
+            'position:fixed;inset:0;z-index:2000;background:#0f1419;color:#f3f7fa;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;';
+          overlay.innerHTML = `
+            <div style="max-width:480px;background:#182028;border:1px solid #2e3c4a;border-radius:16px;padding:28px 32px;box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+              <div style="font-size:44px;margin-bottom:10px;">✅</div>
+              <h2 style="margin:0 0 10px;font-size:22px;">RealVoice Service Stopped</h2>
+              <p style="margin:0;color:#98a9ba;font-size:14.5px;line-height:1.6;">
+                The local server on port <strong>${location.port || '8765'}</strong> has been shut down and all audio capture is closed.<br /><br />
+                You can safely close this browser tab.<br />
+                Next time, double-click <strong>Start RealVoice.command</strong> to start again!
+              </p>
+            </div>
+          `;
+          document.body.appendChild(overlay);
+          try { window.close(); } catch {}
+        };
+
+        el.quitServiceBtn.addEventListener('click', quitService);
+
+        // Quick-start instructions modal
+        const helpModal = document.getElementById('helpModal');
+        const helpBtn = document.getElementById('helpBtn');
+        const closeHelpBtn = document.getElementById('closeHelpBtn');
+        const hideHelpNextTime = document.getElementById('hideHelpNextTime');
+
+        const openHelpModal = () => {
+          hideHelpNextTime.checked = localStorage.getItem(STORAGE_KEYS.hideHelpModal) === '1';
+          if (modalKeyBox && modalApiKeyInput) {
+            const hasKey = Boolean(el.apiKeyInput.value.trim());
+            modalKeyBox.style.display = hasKey ? 'none' : 'block';
+            modalApiKeyInput.value = el.apiKeyInput.value;
+          }
+          helpModal.classList.add('open');
+        };
+        const closeHelpModal = () => {
+          if (modalApiKeyInput && modalApiKeyInput.value.trim() && !el.apiKeyInput.value.trim()) {
+            const pasted = modalApiKeyInput.value.trim();
+            el.apiKeyInput.value = pasted;
+            localStorage.setItem(STORAGE_KEYS.apiKey, pasted);
+          }
+          if (hideHelpNextTime.checked) {
+            localStorage.setItem(STORAGE_KEYS.hideHelpModal, '1');
+          } else {
+            localStorage.removeItem(STORAGE_KEYS.hideHelpModal);
+          }
+          helpModal.classList.remove('open');
+        };
+
+        if (modalApiKeyInput) {
+          modalApiKeyInput.addEventListener('input', () => {
+            const v = modalApiKeyInput.value.trim();
+            el.apiKeyInput.value = v;
+            if (v) localStorage.setItem(STORAGE_KEYS.apiKey, v);
+          });
+        }
+
+        helpBtn.addEventListener('click', openHelpModal);
+        closeHelpBtn.addEventListener('click', closeHelpModal);
+        helpModal.addEventListener('click', (e) => {
+          if (e.target === helpModal) closeHelpModal();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && helpModal.classList.contains('open')) closeHelpModal();
+        });
+
+        if (localStorage.getItem(STORAGE_KEYS.hideHelpModal) !== '1') {
+          openHelpModal();
+        }
+
+        window.addEventListener('beforeunload', () => {
+          if (state.isRunning) stopSession();
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
